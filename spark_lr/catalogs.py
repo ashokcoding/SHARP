@@ -97,7 +97,7 @@ def load_pecora_catalog(signalroi_path: str, reference_datetime_path: str,
 
     EVALUATION ONLY -- this catalog is never used as a training label source
     (see `load_huang_catalog` for that). It is the out-of-sample benchmark for
-    SHARP's predictions on Encounters 6-8, the range Pecora et al. cover.
+    SPARK's predictions on Encounters 6-8, the range Pecora et al. cover.
 
     `signalroi_path` points to a `SignalROI_E{n}_Pecora_10s_6hr.txt` file, which
     stores only a `ClosestIndex` column -- an index into a 0.8738s-cadence

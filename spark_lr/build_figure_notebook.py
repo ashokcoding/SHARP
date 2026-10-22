@@ -34,22 +34,22 @@ from matplotlib.lines import Line2D
 import joblib
 from sklearn.metrics import precision_recall_curve, average_precision_score
 
-import sharp_lr.features as feat
-import sharp_lr.data_quality as dq
-import sharp_lr.catalogs as cat
-import sharp_lr.load_later_encounters as lle
-from sharp_lr.evaluate import merge_positive_windows
+import spark_lr.features as feat
+import spark_lr.data_quality as dq
+import spark_lr.catalogs as cat
+import spark_lr.load_later_encounters as lle
+from spark_lr.evaluate import merge_positive_windows
 
 QUALITY_COLORS = {1: 'black', 2: 'firebrick', 3: 'darkorange'}
 
-blob = joblib.load('sharp_lr/sharp_model_v1.joblib')
+blob = joblib.load('spark_lr/spark_model_v1.joblib')
 model, feature_columns = blob['model'], blob['feature_columns']
 """))
 
 cells.append(nbf.v4.new_code_cell(
 """def load_and_predict(enc):
     \"\"\"Data-prep helper only (not plotting/style): returns raw df, Huang
-    events overlapping the day, merged SHARP events, and the F1-maximizing
+    events overlapping the day, merged SPARK events, and the F1-maximizing
     threshold for a later encounter (E9-E24).
     \"\"\"
     date_str = lle.ENCOUNTER_DATES[enc]
@@ -79,7 +79,7 @@ cells.append(nbf.v4.new_code_cell(
     tau = float(thr[int(np.nanargmax(f1))])
 
     yhat = (clean['proba'].values >= tau).astype(int)
-    sharp_events = merge_positive_windows(clean['win_start'], clean['win_end'], yhat, clean['proba'].values)
+    spark_events = merge_positive_windows(clean['win_start'], clean['win_end'], yhat, clean['proba'].values)
 
     huang_raw = pd.read_csv(catpath)
     huang_raw['Quality Flag'] = pd.to_numeric(huang_raw['Quality Flag'], errors='coerce')
@@ -88,7 +88,7 @@ cells.append(nbf.v4.new_code_cell(
     huang_raw = huang_raw.dropna(subset=['LQP Start Time', 'TQP End Time'])
     huang_day = huang_raw[(huang_raw['TQP End Time'] >= day_start) & (huang_raw['LQP Start Time'] <= day_end)]
 
-    return raw, huang_day, sharp_events, tau
+    return raw, huang_day, spark_events, tau
 
 
 def daily_ticks(day_start):
@@ -103,7 +103,7 @@ def daily_ticks(day_start):
     return day0, day1, ticks, ticklabels
 """))
 
-cells.append(nbf.v4.new_markdown_cell("## Figure 2 -- Encounter 6 (fig:E6, Huang / Pecora / SHARP)"))
+cells.append(nbf.v4.new_markdown_cell("## Figure 2 -- Encounter 6 (fig:E6, Huang / Pecora / SPARK)"))
 cells.append(nbf.v4.new_code_cell(
 """# Point these at your own local copies of the pre-merged E1-E8 prediction
 # input files and the Huang/Pecora ground-truth catalog files.
@@ -114,12 +114,12 @@ raw = pd.read_csv(f'{pred_dir}/PSP_E6_ForPrediction.txt', sep='\\t')
 raw['Datetime'] = pd.to_datetime(raw['Datetime'])
 day_start, day_end = raw['Datetime'].min(), raw['Datetime'].max()
 
-E6 = pd.read_parquet('sharp_lr/E6_predictions.parquet')
+E6 = pd.read_parquet('spark_lr/E6_predictions.parquet')
 clean = E6[E6['valid']].copy()
 
 tau_e6 = 0.164
 yhat = (clean['proba'].values >= tau_e6).astype(int)
-sharp_events = merge_positive_windows(clean['win_start'], clean['win_end'], yhat, clean['proba'].values)
+spark_events = merge_positive_windows(clean['win_start'], clean['win_end'], yhat, clean['proba'].values)
 
 huang_raw = pd.read_csv('Catalogs/E06_PSP_switchback_event_list.csv')
 huang_raw['Quality Flag'] = pd.to_numeric(huang_raw['Quality Flag'], errors='coerce')
@@ -155,11 +155,11 @@ ax2.legend(handles=[Line2D([0], [0], color='royalblue', lw=2, label='Pecora even
 ax2.grid(alpha=0.3)
 
 ax3.plot(raw['Datetime'], raw['B_r'], color='gray', lw=0.7, alpha=0.6)
-for _, row in sharp_events.iterrows():
+for _, row in spark_events.iterrows():
     seg = raw[(raw['Datetime'] >= row['start_time']) & (raw['Datetime'] <= row['end_time'])]
     ax3.plot(seg['Datetime'], seg['B_r'], color='crimson', lw=1.5)
 ax3.set_ylabel(r'$B_r$ [nT]')
-ax3.set_title(f'SHARP prediction (tau={tau_e6:.3f}, N={len(sharp_events)})')
+ax3.set_title(f'SPARK prediction (tau={tau_e6:.3f}, N={len(spark_events)})')
 ax3.legend(handles=[Line2D([0], [0], color='crimson', lw=2, label='Predicted positive')], loc='upper right', fontsize=9, frameon=False)
 ax3.grid(alpha=0.3)
 
@@ -171,13 +171,13 @@ ax3.set_xticklabels(ticklabels)
 ax3.set_xlabel(str(day_start.date()))
 
 plt.tight_layout()
-fig.savefig('sharp_lr/allplots_notebook/E6_comparison.png', dpi=300, bbox_inches='tight')
+fig.savefig('spark_lr/allplots_notebook/E6_comparison.png', dpi=300, bbox_inches='tight')
 plt.show()
 """))
 
 cells.append(nbf.v4.new_markdown_cell("## Figure 3 -- Precision-Recall Curve (fig:prc, Encounter 6)"))
 cells.append(nbf.v4.new_code_cell(
-"""E6 = pd.read_parquet('sharp_lr/E6_predictions.parquet')
+"""E6 = pd.read_parquet('spark_lr/E6_predictions.parquet')
 huang_e6 = cat.load_huang_catalog('Catalogs/E06_PSP_switchback_event_list.csv', quality_max=3)
 y_e6 = cat.label_windows_by_overlap(E6['win_start'], E6['win_end'], huang_e6, min_overlap_frac=0.1)
 
@@ -200,7 +200,7 @@ ax.grid(alpha=0.3)
 ax.set_xlim(-0.02, 1.02)
 ax.set_ylim(-0.02, 1.05)
 plt.tight_layout()
-fig.savefig('sharp_lr/allplots_notebook/PRC_E6.png', dpi=300, bbox_inches='tight')
+fig.savefig('spark_lr/allplots_notebook/PRC_E6.png', dpi=300, bbox_inches='tight')
 plt.show()
 """))
 
@@ -208,7 +208,7 @@ plt.show()
 for enc, label in [("E11", "fig:E11"), ("E14", "fig:E14"), ("E18", "fig:E18"), ("E24", "fig:E24")]:
     cells.append(nbf.v4.new_markdown_cell(f"## {enc} ({label})"))
     cells.append(nbf.v4.new_code_cell(
-f"""raw, huang_day, sharp_events, tau = load_and_predict('{enc}')
+f"""raw, huang_day, spark_events, tau = load_and_predict('{enc}')
 day_start, day_end = raw['Datetime'].min(), raw['Datetime'].max()
 
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 7), sharex=True)
@@ -227,11 +227,11 @@ ax1.legend(handles=legend1, loc='upper right', ncols=2, fontsize=9, frameon=Fals
 ax1.grid(alpha=0.3)
 
 ax2.plot(raw['Datetime'], raw['B_r'], color='gray', lw=0.7, alpha=0.6)
-for _, row in sharp_events.iterrows():
+for _, row in spark_events.iterrows():
     seg = raw[(raw['Datetime'] >= row['start_time']) & (raw['Datetime'] <= row['end_time'])]
     ax2.plot(seg['Datetime'], seg['B_r'], color='crimson', lw=1.5)
 ax2.set_ylabel(r'$B_r$ [nT]')
-ax2.set_title(f'SHARP prediction (frozen model, tau={{tau:.3f}}, N={{len(sharp_events)}})')
+ax2.set_title(f'SPARK prediction (frozen model, tau={{tau:.3f}}, N={{len(spark_events)}})')
 ax2.legend(handles=[Line2D([0], [0], color='crimson', lw=2, label='Predicted positive')], loc='upper right', fontsize=9, frameon=False)
 ax2.grid(alpha=0.3)
 
@@ -243,7 +243,7 @@ ax2.set_xticklabels(ticklabels)
 ax2.set_xlabel(str(day_start.date()))
 
 plt.tight_layout()
-fig.savefig('sharp_lr/allplots_notebook/{enc}_comparison.png', dpi=300, bbox_inches='tight')
+fig.savefig('spark_lr/allplots_notebook/{enc}_comparison.png', dpi=300, bbox_inches='tight')
 plt.show()
 """))
 

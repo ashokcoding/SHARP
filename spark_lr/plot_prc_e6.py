@@ -6,9 +6,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import precision_recall_curve, average_precision_score
-import sharp_lr.catalogs as cat
+import spark_lr.catalogs as cat
 
-X = pd.read_parquet("sharp_lr/E6_predictions.parquet")
+X = pd.read_parquet("spark_lr/E6_predictions.parquet")
 huang_all = cat.load_huang_catalog("Catalogs/E06_PSP_switchback_event_list.csv", quality_max=3)
 y = cat.label_windows_by_overlap(X["win_start"], X["win_end"], huang_all, min_overlap_frac=0.1)
 
@@ -38,6 +38,6 @@ ax.grid(True, alpha=0.3)
 ax.set_xlim(-0.02, 1.02)
 ax.set_ylim(-0.02, 1.05)
 plt.tight_layout()
-plt.savefig("sharp_lr/PRC_E6.png", dpi=300, bbox_inches="tight")
-plt.savefig("SHARP/PRC_E6.png", dpi=300, bbox_inches="tight")
+plt.savefig("spark_lr/PRC_E6.png", dpi=300, bbox_inches="tight")
+plt.savefig("SPARK/PRC_E6.png", dpi=300, bbox_inches="tight")
 print("Saved, PR-AUC:", pr_auc)

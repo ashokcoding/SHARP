@@ -1,9 +1,10 @@
-"""Windowing and the 9 locked-in physics features for the SHARP logistic regression model.
+"""Windowing and the 9 locked-in physics features for the SPARK logistic regression model.
 
 Feature list (see Main.tex Appendix A1 for full definitions/citations):
   frac_z        -- fraction of window with strong field rotation (z >= 0.5)
   cv_bmag       -- |B| magnitude variability, sigma(|B|)/mean(|B|)
-  sigma_c       -- normalized cross-helicity (Alfvenicity)
+  corr_vb       -- velocity-magnetic-field correlation coefficient (Alfvenicity; not the
+                   Alfven-unit normalized cross-helicity)
   rms_dB        -- RMS magnetic field fluctuation about the window mean
   rms_dV        -- RMS velocity fluctuation about the window mean
   cv_vmag       -- |V| magnitude variability, sigma(|V|)/mean(|V|)
@@ -115,7 +116,7 @@ def features_for_window(d: pd.DataFrame, s: int, e: int) -> Dict[str, float]:
     rms_dV = float(np.sqrt(np.nanmean(dV2)))
 
     denom = np.sqrt(np.nanmean(dV2) * np.nanmean(dB2))
-    sigma_c = float(np.nanmean(dB_dot_dV) / denom) if denom > 0 else np.nan
+    corr_vb = float(np.nanmean(dB_dot_dV) / denom) if denom > 0 else np.nan
 
     mean_bmag = float(np.nanmean(Bmag))
     mean_np = float(np.nanmean(Np))
@@ -124,7 +125,7 @@ def features_for_window(d: pd.DataFrame, s: int, e: int) -> Dict[str, float]:
     return {
         "frac_z": frac_z,
         "cv_bmag": cv_bmag,
-        "sigma_c": sigma_c,
+        "corr_vb": corr_vb,
         "rms_dB": rms_dB,
         "rms_dV": rms_dV,
         "cv_vmag": cv_vmag,
@@ -135,7 +136,7 @@ def features_for_window(d: pd.DataFrame, s: int, e: int) -> Dict[str, float]:
 
 
 FEATURE_COLUMNS = [
-    "frac_z", "cv_bmag", "sigma_c", "rms_dB", "rms_dV",
+    "frac_z", "cv_bmag", "corr_vb", "rms_dB", "rms_dV",
     "cv_vmag", "mean_v_trans", "std_v_trans", "mean_va",
 ]
 

@@ -1,4 +1,4 @@
-"""Build a Huang/Pecora/SHARP (or Huang/SHARP) comparison figure for a given encounter,
+"""Build a Huang/Pecora/SPARK (or Huang/SPARK) comparison figure for a given encounter,
 using the already-frozen model's predictions. No retraining happens here.
 """
 import sys
@@ -13,15 +13,15 @@ import matplotlib.dates as mdates
 from matplotlib.lines import Line2D
 import joblib
 
-import sharp_lr.evaluate as ev
-import sharp_lr.catalogs as cat
+import spark_lr.evaluate as ev
+import spark_lr.catalogs as cat
 
 QUALITY_COLORS = {1: "black", 2: "firebrick", 3: "darkorange"}
 
 
 def build_and_plot(enc: str, huang_path: str, pecora_sigfile: str | None,
                     pred_dir: str, gt_dir: str, out_path: str):
-    blob = joblib.load("sharp_lr/sharp_model_v1.joblib")
+    blob = joblib.load("spark_lr/spark_model_v1.joblib")
     model, feature_columns = blob["model"], blob["feature_columns"]
 
     raw = pd.read_csv(f"{pred_dir}/PSP_{enc}_ForPrediction.txt", sep="\t")
@@ -42,7 +42,7 @@ def build_and_plot(enc: str, huang_path: str, pecora_sigfile: str | None,
     tau_local = float(thr[int(np.nanargmax(f1))])
 
     yhat = (clean["proba"].values >= tau_local).astype(int)
-    sharp_events = ev.merge_positive_windows(clean["win_start"], clean["win_end"], yhat, clean["proba"].values)
+    spark_events = ev.merge_positive_windows(clean["win_start"], clean["win_end"], yhat, clean["proba"].values)
 
     huang_raw = pd.read_csv(huang_path)
     huang_raw["Quality Flag"] = pd.to_numeric(huang_raw["Quality Flag"], errors="coerce")
@@ -82,12 +82,12 @@ def build_and_plot(enc: str, huang_path: str, pecora_sigfile: str | None,
 
     ax3 = axes[-1]
     ax3.plot(raw["Datetime"], raw["B_r"], color="gray", lw=0.7, alpha=0.6)
-    for _, row in sharp_events.iterrows():
+    for _, row in spark_events.iterrows():
         seg = raw[(raw["Datetime"] >= row["start_time"]) & (raw["Datetime"] <= row["end_time"])]
         ax3.plot(seg["Datetime"], seg["B_r"], color="crimson", lw=1.5)
     ax3.set_ylabel(r"$B_r$ [nT]")
     ax3.set_xlabel(str(day_start.date()))
-    ax3.set_title(f"SHARP prediction (frozen model, tau={tau_local:.3f}, N={len(sharp_events)})")
+    ax3.set_title(f"SPARK prediction (frozen model, tau={tau_local:.3f}, N={len(spark_events)})")
     ax3.legend(handles=[Line2D([0], [0], color="crimson", lw=2, label="Predicted positive")], loc="upper right", fontsize=9, frameon=False)
     ax3.grid(alpha=0.3)
 
@@ -99,7 +99,7 @@ def build_and_plot(enc: str, huang_path: str, pecora_sigfile: str | None,
 
     plt.tight_layout()
     plt.savefig(out_path, dpi=300, bbox_inches="tight")
-    print(f"{enc}: tau={tau_local:.3f}, N_events={len(sharp_events)}, saved {out_path}")
+    print(f"{enc}: tau={tau_local:.3f}, N_events={len(spark_events)}, saved {out_path}")
 
 
 if __name__ == "__main__":
@@ -110,7 +110,7 @@ if __name__ == "__main__":
 
     build_and_plot("E7", "Catalogs/E07_PSP_switchback_event_list.csv",
                     f"{gt_dir}/SignalROI_E7_Pecora_10s_6hr.txt", pred_dir, gt_dir,
-                    "sharp_lr/Figure3_E7_comparison.png")
+                    "spark_lr/Figure3_E7_comparison.png")
     build_and_plot("E8", "SBs/E08_PSP_switchback_event_list.csv",
                     f"{gt_dir}/SignalROI_E8_26and27_Pecora_10s_6hr.txt", pred_dir, gt_dir,
-                    "sharp_lr/Figure4_E8_comparison.png")
+                    "spark_lr/Figure4_E8_comparison.png")

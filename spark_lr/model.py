@@ -1,4 +1,4 @@
-"""Train SHARP once on the pooled E1/E2/E4/E5 table, freeze it.
+"""Train SPARK once on the pooled E1/E2/E4/E5 table, freeze it.
 
 Fixes vs. the original notebook:
   - one model fit on the full pooled set, not one model retrained per encounter
@@ -16,7 +16,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from sharp_lr.features import FEATURE_COLUMNS
+from spark_lr.features import FEATURE_COLUMNS
 
 
 def _make_pipeline():
@@ -32,7 +32,7 @@ def _make_pipeline():
 
 
 def train_once(pooled: pd.DataFrame, n_splits: int = 5):
-    """Trains SHARP once on all valid pooled windows, with grouped CV for an
+    """Trains SPARK once on all valid pooled windows, with grouped CV for an
     honest performance estimate and threshold tuning. Returns the final frozen
     model (refit on all valid data), the feature column order, the tuned
     threshold, and a dict of diagnostics (fold reports, OOF probabilities, PR-AUC).

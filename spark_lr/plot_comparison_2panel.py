@@ -1,4 +1,4 @@
-"""2-panel (Huang / SHARP) comparison figure for encounters beyond Pecora's
+"""2-panel (Huang / SPARK) comparison figure for encounters beyond Pecora's
 coverage (E9+), using the frozen model -- no retraining.
 """
 import sys
@@ -15,16 +15,16 @@ import matplotlib.dates as mdates
 from matplotlib.lines import Line2D
 import joblib
 
-import sharp_lr.features as feat
-import sharp_lr.data_quality as dq
-import sharp_lr.catalogs as cat
-import sharp_lr.load_later_encounters as lle
+import spark_lr.features as feat
+import spark_lr.data_quality as dq
+import spark_lr.catalogs as cat
+import spark_lr.load_later_encounters as lle
 
 QUALITY_COLORS = {1: "black", 2: "firebrick", 3: "darkorange"}
 
 
 def build_and_plot(enc: str, out_path: str):
-    blob = joblib.load("sharp_lr/sharp_model_v1.joblib")
+    blob = joblib.load("spark_lr/spark_model_v1.joblib")
     model, feature_columns = blob["model"], blob["feature_columns"]
 
     date_str = lle.ENCOUNTER_DATES[enc]
@@ -54,8 +54,8 @@ def build_and_plot(enc: str, out_path: str):
     tau_local = float(thr[int(np.nanargmax(f1))])
 
     yhat = (clean["proba"].values >= tau_local).astype(int)
-    from sharp_lr.evaluate import merge_positive_windows
-    sharp_events = merge_positive_windows(clean["win_start"], clean["win_end"], yhat, clean["proba"].values)
+    from spark_lr.evaluate import merge_positive_windows
+    spark_events = merge_positive_windows(clean["win_start"], clean["win_end"], yhat, clean["proba"].values)
 
     huang_raw = pd.read_csv(catpath)
     huang_raw["Quality Flag"] = pd.to_numeric(huang_raw["Quality Flag"], errors="coerce")
@@ -80,12 +80,12 @@ def build_and_plot(enc: str, out_path: str):
     ax1.grid(alpha=0.3)
 
     ax2.plot(raw["Datetime"], raw["B_r"], color="gray", lw=0.7, alpha=0.6)
-    for _, row in sharp_events.iterrows():
+    for _, row in spark_events.iterrows():
         seg = raw[(raw["Datetime"] >= row["start_time"]) & (raw["Datetime"] <= row["end_time"])]
         ax2.plot(seg["Datetime"], seg["B_r"], color="crimson", lw=1.5)
     ax2.set_ylabel(r"$B_r$ [nT]")
     ax2.set_xlabel(str(day_start.date()))
-    ax2.set_title(f"SHARP prediction (frozen model, tau={tau_local:.3f}, N={len(sharp_events)})")
+    ax2.set_title(f"SPARK prediction (frozen model, tau={tau_local:.3f}, N={len(spark_events)})")
     ax2.legend(handles=[Line2D([0], [0], color="crimson", lw=2, label="Predicted positive")], loc="upper right", fontsize=9, frameon=False)
     ax2.grid(alpha=0.3)
 
@@ -97,7 +97,7 @@ def build_and_plot(enc: str, out_path: str):
 
     plt.tight_layout()
     plt.savefig(out_path, dpi=300, bbox_inches="tight")
-    print(f"{enc}: tau={tau_local:.3f}, N_events={len(sharp_events)}, saved {out_path}")
+    print(f"{enc}: tau={tau_local:.3f}, N_events={len(spark_events)}, saved {out_path}")
 
 
 if __name__ == "__main__":
@@ -105,6 +105,6 @@ if __name__ == "__main__":
     encounters = _sys.argv[1:] if len(_sys.argv) > 1 else list(lle.ENCOUNTER_DATES.keys())
     for enc in encounters:
         try:
-            build_and_plot(enc, f"sharp_lr/allplots/{enc}_comparison.png")
+            build_and_plot(enc, f"spark_lr/allplots/{enc}_comparison.png")
         except Exception as e:
             print(f"{enc}: FAILED - {e}")

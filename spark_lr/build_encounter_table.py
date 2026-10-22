@@ -8,12 +8,12 @@ import numpy as np
 import joblib
 from sklearn.metrics import classification_report, average_precision_score, precision_recall_curve
 
-import sharp_lr.features as feat
-import sharp_lr.data_quality as dq
-import sharp_lr.catalogs as cat
-import sharp_lr.load_later_encounters as lle
+import spark_lr.features as feat
+import spark_lr.data_quality as dq
+import spark_lr.catalogs as cat
+import spark_lr.load_later_encounters as lle
 
-blob = joblib.load("sharp_lr/sharp_model_v1.joblib")
+blob = joblib.load("spark_lr/spark_model_v1.joblib")
 model, feature_columns = blob["model"], blob["feature_columns"]
 
 rows = []
@@ -63,6 +63,6 @@ for enc, date_str in lle.ENCOUNTER_DATES.items():
         print(f"{enc}: FAILED - {e}")
 
 result = pd.DataFrame(rows)
-result.to_csv("sharp_lr/encounter_table_E9_E24.csv", index=False)
+result.to_csv("spark_lr/encounter_table_E9_E24.csv", index=False)
 print()
 print(result)

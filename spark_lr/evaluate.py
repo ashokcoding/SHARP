@@ -1,12 +1,12 @@
-"""Apply the frozen SHARP model to a new encounter (inference only, no retraining)
+"""Apply the frozen SPARK model to a new encounter (inference only, no retraining)
 and score it against catalog ground truth.
 """
 import numpy as np
 import pandas as pd
 
-import sharp_lr.features as feat
-import sharp_lr.data_quality as dq
-import sharp_lr.catalogs as cat
+import spark_lr.features as feat
+import spark_lr.data_quality as dq
+import spark_lr.catalogs as cat
 
 
 def build_inference_table(raw: pd.DataFrame, wcfg: feat.WindowingConfig = feat.WindowingConfig()) -> pd.DataFrame:
